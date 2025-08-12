@@ -10,7 +10,8 @@ def apply_canny_edge_detection(
         low_threshold,
         high_threshold,
         kernel_size,
-        l2_gradient):
+        l2_gradient,
+        aperture_size):
     """
     Apply Canny edge detection to the input image with the given parameters.
 
@@ -20,6 +21,7 @@ def apply_canny_edge_detection(
         high_threshold: Upper threshold for edge detection
         kernel_size: Size of the Gaussian kernel (must be odd)
         l2_gradient: Boolean flag for gradient calculation method
+        aperture_size: Aperture size for Sobel operator
 
     Returns:
         Edge detected image
@@ -42,7 +44,12 @@ def apply_canny_edge_detection(
     blurred = cv2.GaussianBlur(gray, (kernel_size, kernel_size), 0)
 
     # Apply Canny edge detection
-    edges = cv2.Canny(blurred, low_threshold, high_threshold, L2gradient=l2_gradient)
+    edges = cv2.Canny(
+        blurred,
+        low_threshold,
+        high_threshold,
+        apertureSize=aperture_size,
+        L2gradient=l2_gradient)
 
     return edges
 
@@ -53,7 +60,9 @@ def process_image(
         high_threshold,
         kernel_size,
         l2_gradient,
-        show_original):
+        aperture_size,
+        show_original,
+        invert_output):
     """
     Process the image and return the result based on user preferences.
 
@@ -63,7 +72,9 @@ def process_image(
         high_threshold: Upper threshold for edge detection
         kernel_size: Size of the Gaussian kernel
         l2_gradient: Boolean flag for gradient calculation method
+        aperture_size: Aperture size for Sobel operator
         show_original: Boolean to show original image alongside result
+        invert_output: Boolean to invert the final output
 
     Returns:
         Processed image(s)
@@ -74,7 +85,11 @@ def process_image(
     try:
         # Apply Canny edge detection
         edges = apply_canny_edge_detection(
-            image, low_threshold, high_threshold, kernel_size, l2_gradient)
+            image, low_threshold, high_threshold, kernel_size, l2_gradient, aperture_size)
+
+        # Invert the output if requested
+        if invert_output:
+            edges = cv2.bitwise_not(edges)
 
         if show_original:
             # Convert original image to grayscale for comparison
@@ -110,14 +125,13 @@ def process_image(
                     orig_3ch.shape[0]),
                     height))
 
-            # Concatenate images horizontally
+            # concatenate images horizontally
             result = np.hstack((orig_resized, edges_resized))
-
-            return result, f"Edge detection completed! Low threshold: {low_threshold}, High threshold: {high_threshold}, Kernel size: {kernel_size}, L2 gradient: {l2_gradient}"
+            return result, f"edge detection completed! low threshold: {low_threshold}, high threshold: {high_threshold}, kernel size: {kernel_size}, aperture size: {aperture_size}, l2 gradient: {l2_gradient}, inverted: {invert_output}"
         else:
-            # Convert edges to RGB for display
+            # convert edges to rgb for display
             edges_rgb = cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB)
-            return edges_rgb, f"Edge detection completed! Low threshold: {low_threshold}, High threshold: {high_threshold}, Kernel size: {kernel_size}, L2 gradient: {l2_gradient}"
+            return edges_rgb, f"edge detection completed! low threshold: {low_threshold}, high threshold: {high_threshold}, kernel size: {kernel_size}, aperture size: {aperture_size}, l2 gradient: {l2_gradient}, inverted: {invert_output}"
 
     except Exception as e:
         return None, f"Error processing image: {str(e)}"
@@ -159,6 +173,15 @@ def create_demo():
                         minimum=1, maximum=31, value=5, step=2,
                         label="Kernel Size", info="Size of Gaussian kernel (must be odd)"
                     )
+                    aperture_size = gr.Slider(
+                        minimum=3,
+                        maximum=7,
+                        value=3,
+                        step=2,
+                        label="Aperture Size",
+                        info="Aperture size for Sobel operator (3, 5, or 7)")
+
+                with gr.Row():
                     l2_gradient = gr.Checkbox(
                         label="L2 Gradient", value=False,
                         info="Use L2 norm for gradient calculation"
@@ -167,6 +190,11 @@ def create_demo():
                 show_original = gr.Checkbox(
                     label="Show Original Image", value=True,
                     info="Display original image alongside result"
+                )
+
+                invert_output = gr.Checkbox(
+                    label="Invert Output", value=True,
+                    info="Invert the final output"
                 )
 
                 # Process button
@@ -203,11 +231,13 @@ def create_demo():
             - **Low Threshold**: Pixels below this are rejected
             - **High Threshold**: Pixels above this are considered strong edges
             - **Kernel Size**: Size of the Gaussian blur kernel
+            - **Aperture Size**: Size of the Sobel operator aperture (3, 5, or 7)
             - **L2 Gradient**: Use L2 norm instead of L1 for gradient calculation
 
             ### Tips:
             - A good starting ratio is 1:3 (low:high threshold)
             - Larger kernel sizes create more blur
+            - Aperture size affects gradient calculation precision (3=fast, 7=accurate)
             - L2 gradient is more accurate but computationally expensive
             """)
 
@@ -220,7 +250,9 @@ def create_demo():
                 high_threshold,
                 kernel_size,
                 l2_gradient,
-                show_original],
+                aperture_size,
+                show_original,
+                invert_output],
             outputs=[
                 output_image,
                 output_text])
@@ -234,7 +266,9 @@ def create_demo():
                 high_threshold,
                 kernel_size,
                 l2_gradient,
-                show_original],
+                aperture_size,
+                show_original,
+                invert_output],
             outputs=[
                 output_image,
                 output_text])
@@ -247,7 +281,9 @@ def create_demo():
                 high_threshold,
                 kernel_size,
                 l2_gradient,
-                show_original],
+                aperture_size,
+                show_original,
+                invert_output],
             outputs=[
                 output_image,
                 output_text])
@@ -260,7 +296,9 @@ def create_demo():
                 high_threshold,
                 kernel_size,
                 l2_gradient,
-                show_original],
+                aperture_size,
+                show_original,
+                invert_output],
             outputs=[
                 output_image,
                 output_text])
@@ -273,7 +311,9 @@ def create_demo():
                 high_threshold,
                 kernel_size,
                 l2_gradient,
-                show_original],
+                aperture_size,
+                show_original,
+                invert_output],
             outputs=[
                 output_image,
                 output_text])
@@ -286,7 +326,9 @@ def create_demo():
                 high_threshold,
                 kernel_size,
                 l2_gradient,
-                show_original],
+                aperture_size,
+                show_original,
+                invert_output],
             outputs=[
                 output_image,
                 output_text])
@@ -299,7 +341,39 @@ def create_demo():
                 high_threshold,
                 kernel_size,
                 l2_gradient,
-                show_original],
+                aperture_size,
+                show_original,
+                invert_output],
+            outputs=[
+                output_image,
+                output_text])
+
+        invert_output.change(
+            fn=process_image,
+            inputs=[
+                input_image,
+                low_threshold,
+                high_threshold,
+                kernel_size,
+                l2_gradient,
+                aperture_size,
+                show_original,
+                invert_output],
+            outputs=[
+                output_image,
+                output_text])
+
+        aperture_size.change(
+            fn=process_image,
+            inputs=[
+                input_image,
+                low_threshold,
+                high_threshold,
+                kernel_size,
+                l2_gradient,
+                aperture_size,
+                show_original,
+                invert_output],
             outputs=[
                 output_image,
                 output_text])
@@ -307,8 +381,7 @@ def create_demo():
     return demo
 
 
-if __name__ == "__main__":
-    # Create and launch the demo
+def main():
     demo = create_demo()
     demo.launch(
         server_name="0.0.0.0",
@@ -317,3 +390,7 @@ if __name__ == "__main__":
         show_error=True,
         quiet=False
     )
+
+
+if __name__ == "__main__":
+    main()
